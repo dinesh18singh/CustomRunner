@@ -1,0 +1,31 @@
+name: CI with ECS Runner
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  pre-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Start ECS Runner Task
+        uses: PasseiDireto/gh-runner-task-action@main
+        with:
+          github_pat: ${{ secrets.GH_PAT }}        # Personal Access Token (NOT GITHUB_TOKEN)
+          task_definition: 'github-runner'
+          cluster: 'my-ecs-cluster'
+
+  actual-job:
+    runs-on: self-hosted
+    needs: pre-job           # Wait for runner to be ready
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run your build
+        run: echo "Running on ECS Fargate!"
